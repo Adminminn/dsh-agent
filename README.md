@@ -39,7 +39,7 @@ dsh-agent/
     │   ├── web-search.mjs       # 联网搜索工具入口（多后端融合）
     │   ├── web-fetch.mjs        # 网页正文抓取
     │   └── search/
-    │       ├── backends.mjs      # 后端注册表：多源顺序调用、按 URL 去重、失败兜底
+    │       ├── backends.mjs      # 后端注册表：多源顺序调用、按 URL 去重、失败兜底、按日期排序
     │       ├── bing.mjs          # Bing 搜索后端
     │       └── so360.mjs         # 360 搜索后端（第二搜索源）
     ├── interaction/
@@ -48,8 +48,9 @@ dsh-agent/
     ├── system-prompt/
     │   └── index.mjs            # 系统提示词
     └── utils/
-        ├── http.mjs             # 超时 HTTP GET 封装
-        └── format.mjs           # 文本清洗 / 截断 / 实体解码
+        ├── http.mjs             # 超时 HTTP GET 封装（no-store，每次联网取最新）
+        ├── format.mjs           # 文本清洗 / 截断 / 实体解码
+        └── search.mjs           # 日期提取、广告/导航页过滤、本地路径简写
 ```
 
 ## 三、四个实验与代码对照
@@ -122,6 +123,7 @@ node src/tools/web-fetch.mjs "https://www.lingnan.edu.cn/"
 4. 循环直到模型给出最终回答，或达到 `DSH_MAX_TOOL_ROUNDS` 轮上限；
 5. 每轮用户消息、模型回复、工具结果逐条追加到 `~/.dsh/sessions/<短id>/<uuid>/session.jsonl`。
 6. 联网搜索采用多后端融合：`search/backends.mjs` 按顺序调用各后端（Bing → 360 搜索），单家超时或报错自动切换到下一家，跨源按 URL 去重合并，结果中标注来源；新增搜索源只需在后端注册表追加一个实现。
+7. 每次请求均 `no-store` 实时联网，不读本地缓存；从结果片段提取发布日期，按日期新到旧排序，过滤广告 / 导航 / 企业查询类无关页；每条结果输出日期、标题、链接、摘要与 `[命中：后端#序号]` 编号。
 
 ## 七、上传 GitHub
 

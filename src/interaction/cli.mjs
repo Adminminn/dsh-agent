@@ -15,6 +15,7 @@ import { AgentLoop } from '../core/agent-loop.mjs';
 import { Agent } from '../core/agent.mjs';
 import { renderBanner } from './banner.mjs';
 import { formatMs } from '../utils/format.mjs';
+import { displayHomePath } from '../utils/search.mjs';
 
 const c = {
   reset: '\x1b[0m',
@@ -90,7 +91,7 @@ async function runHeadless(question) {
   console.log(renderBanner());
   console.log(`${c.cyan}agent-harness${c.reset}`);
   console.log(`${c.gray}${config.model} · ${llm.ready ? '就绪' : '未配置 Key'}${c.reset}`);
-  console.log(`${c.gray}> trace: ${session.logPath}${c.reset}`);
+  console.log(`${c.gray}> trace: ${displayHomePath(session.logPath)}${c.reset}`);
   console.log(`${c.blue}> ${c.reset}${question}`);
   try {
     await agent.chat(question);
@@ -132,7 +133,7 @@ function runInteractive() {
   const statusLine = () => {
     const ready = llm.ready ? '就绪' : '未配置 Key';
     console.log(`${c.gray}${config.model} · ${ready} · 待处理 0${c.reset}`);
-    console.log(`${c.gray}> trace: ${session.logPath}${c.reset}`);
+    console.log(`${c.gray}> trace: ${displayHomePath(session.logPath)}${c.reset}`);
   };
 
   rl.on('SIGINT', () => {

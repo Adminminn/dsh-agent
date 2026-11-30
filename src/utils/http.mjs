@@ -16,7 +16,14 @@ export async function httpGet(url, { timeoutMs = 15000, headers = {} } = {}) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
-      headers: { 'User-Agent': DEFAULT_UA, ...headers },
+      headers: {
+        'User-Agent': DEFAULT_UA,
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+        Pragma: 'no-cache',
+        ...headers,
+      },
+      // 不读本地/中间层缓存，每次都联网取最新内容。
+      cache: 'no-store',
       signal: controller.signal,
       redirect: 'follow',
     });

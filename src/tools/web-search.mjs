@@ -21,10 +21,12 @@ async function handler(args) {
   }
 
   const lines = results.map((r, i) => {
-    const head = `${i + 1}. ${escapeLine(r.title)}${r.source ? ` [${r.source}]` : ''}`;
+    const datePrefix = r.dateText ? `[${r.dateText}] ` : '';
+    const head = `${i + 1}. ${datePrefix}${escapeLine(r.title)}${r.source ? ` [${r.source}]` : ''}`;
     const link = `   ${r.url}`;
     const snippet = r.snippet ? `   ${truncate(r.snippet, 300)}` : '';
-    return [head, link, snippet].filter(Boolean).join('\n');
+    const hit = `   [命中：${r.backendId || r.source}#${r.rank ?? i + 1}]`;
+    return [head, link, snippet, hit].filter(Boolean).join('\n');
   });
 
   const sourceTag = usedBackends.length ? `（来源：${usedBackends.join('、')}）` : '';
