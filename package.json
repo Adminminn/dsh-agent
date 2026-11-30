@@ -1,0 +1,15 @@
+{
+  "name": "dsh-agent-minimal",
+  "version": "0.1.0",
+  "description": "最小形态 DeepSeek Harness (dsh) agent：命令行聊天 + web-search / web-fetch 工具",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/interaction/cli.mjs",
+    "search": "node src/tools/web-search.mjs",
+    "fetch": "node src/tools/web-fetch.mjs"
+  },
+  "license": "MIT"
+}
