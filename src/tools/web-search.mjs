@@ -1,50 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { httpGet, readBodyText } from '../utils/http.mjs';
-import { stripHtml, truncate, escapeLine } from '../utils/format.mjs';
+import { searchAll } from './search/backends.mjs';
+import { truncate, escapeLine } from '../utils/format.mjs';
 
 const NAME = 'web-search';
-
-/**
- * 从 Bing 结果页 HTML 中解析标题 / 链接 / 摘要。
- * @param {string} html
- * @param {number} count
- */
-function parseBing(html, count) {
-  const blocks = [...html.matchAll(/<li class="b_algo"[\s\S]*?<\/li>/g)].map(
-    (m) => m[0],
-  );
-  const results = [];
-
-  for (const block of blocks) {
-    const link = block.match(
-      /<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/,
-    );
-    if (!link) continue;
-    const url = link[1];
-    const title = stripHtml(link[2]);
-    const snippetMatch = block.match(/<p[^>]*>([\s\S]*?)<\/p>/);
-    const snippet = snippetMatch ? stripHtml(snippetMatch[1]) : '';
-    if (!title) continue;
-    results.push({ title, url, snippet });
-    if (results.length >= count) break;
-  }
-
-  // 兜底：b_algo 结构缺失时，直接抽取所有 h2 链接。
-  if (results.length === 0) {
-    for (const link of html.matchAll(
-      /<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
-    )) {
-      results.push({
-        title: stripHtml(link[2]),
-        url: link[1],
-        snippet: '',
-      });
-      if (results.length >= count) break;
-    }
-  }
-  return results;
-}
 
 /** 工具实际执行逻辑。 */
 async function handler(args) {
@@ -54,31 +13,25 @@ async function handler(args) {
   }
   const count = Math.min(Math.max(Number(args.count) || 5, 1), 10);
 
-  const url =
-    'https://www.bing.com/search?q=' +
-    encodeURIComponent(query) +
-    `&count=${count + 3}&setlang=zh-CN`;
-
-  const res = await httpGet(url, { timeoutMs: 15000 });
-  if (!res.ok) {
-    return JSON.stringify({ error: `搜索请求失败，HTTP ${res.status}` });
-  }
-  const html = await readBodyText(res);
-  const results = parseBing(html, count);
+  const { results, usedBackends, errors } = await searchAll(query, count);
 
   if (results.length === 0) {
-    return `未检索到与「${query}」相关的结果，可尝试更换关键词。`;
+    const detail = errors.length ? `；后端错误：${errors.join('，')}` : '';
+    return `未检索到与「${query}」相关的结果，可尝试更换关键词。${detail}`;
   }
 
   const lines = results.map((r, i) => {
-    const head = `${i + 1}. ${escapeLine(r.title)}`;
+    const head = `${i + 1}. ${escapeLine(r.title)}${r.source ? ` [${r.source}]` : ''}`;
     const link = `   ${r.url}`;
     const snippet = r.snippet ? `   ${truncate(r.snippet, 300)}` : '';
     return [head, link, snippet].filter(Boolean).join('\n');
   });
-  return [`web-search「${query}」共 ${results.length} 条：`, ...lines].join(
-    '\n',
-  );
+
+  const sourceTag = usedBackends.length ? `（来源：${usedBackends.join('、')}）` : '';
+  return [
+    `web-search「${query}」共 ${results.length} 条${sourceTag}：`,
+    ...lines,
+  ].join('\n');
 }
 
 export const webSearchTool = {

@@ -36,8 +36,12 @@ dsh-agent/
     │   └── session.mjs          # 消息历史 + JSONL 落盘
     ├── tools/
     │   ├── registry.mjs         # 工具注册 / schema 导出 / 统一调度
-    │   ├── web-search.mjs       # Bing 联网搜索
-    │   └── web-fetch.mjs        # 网页正文抓取
+    │   ├── web-search.mjs       # 联网搜索工具入口（多后端融合）
+    │   ├── web-fetch.mjs        # 网页正文抓取
+    │   └── search/
+    │       ├── backends.mjs      # 后端注册表：多源顺序调用、按 URL 去重、失败兜底
+    │       ├── bing.mjs          # Bing 搜索后端
+    │       └── so360.mjs         # 360 搜索后端（第二搜索源）
     ├── interaction/
     │   ├── banner.mjs           # 终端 DSH 横幅
     │   └── cli.mjs              # 命令行聊天入口（交互 / headless）
@@ -55,7 +59,7 @@ dsh-agent/
 | 实验一 环境与系统配置 | Linux 服务器、打通 SSH、配置 vibe coding 相关工具 | 本机 Node.js >= 20 运行环境；见下方「环境要求」；`.env` 接入本地 Agent2API 反代网关 |
 | 实验二 项目骨架设计 | VSCode 工程骨架 | `package.json`（脚本入口、Node 版本要求）、`src/` 分层目录、`.gitignore`、`.env.example` |
 | 实验三 dsh 最小 core 实现 | 对 harness core 做最简单实现，为爬虫 agent 打基础 | `src/core/`（config、dotenv、scope、agent、agent-loop）、`src/llm/client.mjs`、`src/session/` |
-| 实验四 websearch tool 实现并接入 | 实现 web-search / web-fetch，理解 preset 插件管理原理，构建 TUI 并成功回复 | `src/tools/`（registry、web-search、web-fetch）、`src/interaction/`（banner、cli）、`docs/screenshots/exp4-websearch/` |
+| 实验四 websearch tool 实现并接入 | 实现 web-search / web-fetch，理解 preset 插件管理原理，构建 TUI 并成功回复 | `src/tools/`（registry、web-search、web-fetch）、`src/tools/search/`（backends 注册表 + bing / so360 双后端融合）、`src/interaction/`（banner、cli）、`docs/screenshots/exp4-websearch/` |
 
 ## 四、配置接口 Key
 
@@ -117,6 +121,7 @@ node src/tools/web-fetch.mjs "https://www.lingnan.edu.cn/"
 3. 工具结果以 `tool` 角色消息回灌历史，再次请求模型；
 4. 循环直到模型给出最终回答，或达到 `DSH_MAX_TOOL_ROUNDS` 轮上限；
 5. 每轮用户消息、模型回复、工具结果逐条追加到 `~/.dsh/sessions/<短id>/<uuid>/session.jsonl`。
+6. 联网搜索采用多后端融合：`search/backends.mjs` 按顺序调用各后端（Bing → 360 搜索），单家超时或报错自动切换到下一家，跨源按 URL 去重合并，结果中标注来源；新增搜索源只需在后端注册表追加一个实现。
 
 ## 七、上传 GitHub
 
